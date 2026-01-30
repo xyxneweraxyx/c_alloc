@@ -35,14 +35,11 @@ Helper function to allocate memory with retries.
 static void *alloc(size_t n, size_t count, c_alloc_t *arr)
 {
     void *allocated = NULL;
-    bool success = false;
 
     for (int i = 0; i < CALLOC_TRIES; i++) {
         allocated = malloc(n * count);
-        if (allocated) {
-            success = true;
+        if (allocated)
             break;
-        }
         if (arr->debug)
             printf("ALLOCATION - %zu bytes - Fail. (Try %u)\n", n * count, i);
     }
