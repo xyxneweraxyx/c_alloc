@@ -87,9 +87,9 @@ void c_free(void *__p, c_alloc_t *arr)
 
 /*
 When allocated using c_alloc, sserts if a pointer exists, or not.
-Returns CALLOC_SUCC if the pointer was found, CALLOC_FAIL otherwise.
+Returns the pointer's position if the pointer was found, CALLOC_FAIL otherwise.
 */
-int c_assert_pointer(const void *restrict __p, c_alloc_t *arr)
+size_t c_assert_pointer(const void *restrict __p, c_alloc_t *arr)
 {
     uint16_t pos = 0;
 
@@ -98,7 +98,35 @@ int c_assert_pointer(const void *restrict __p, c_alloc_t *arr)
         printf("ASSERT: pointer %p - freed.\n", __p);
     if (arr->debug && pos != arr->array_len)
         printf("ASSERT: pointer %p - allocated.\n", __p);
-    return (pos == arr->array_len) ? CALLOC_FAIL : CALLOC_SUCC;
+    return (pos == arr->array_len) ? CALLOC_FAIL : (size_t)pos;
+}
+
+/*
+Reallocates an array "arr" to "size" and initializes extra space to be empty.
+Returns the new array on success, or NULL on fail.
+*/
+void *c_realloc(c_alloc_t *c_arr, void *restrict __arr,
+    const c_realloc_t *restrict sizes, const int blk_size)
+{
+    size_t pos = c_assert_pointer(__arr, c_arr);
+    void *new_arr = NULL;
+
+    if (pos == CALLOC_FAIL) {
+        if (c_arr->debug)
+            printf("ERROR: Pointer not found during realloc : %p\n", __arr);
+        return NULL;
+    }
+    new_arr = c_alloc(sizes->new_size, blk_size, c_arr);
+    if (!new_arr)
+        return NULL;
+    for (int w = 0; w < sizes->new_size * blk_size &&
+        w < sizes->old_size * blk_size; w++)
+        ((char *)new_arr)[w] = ((char *)__arr)[w];
+    if (c_arr->debug)
+        printf("REALLOC : Array %p, size %zd to %p, size %zd.\n",
+            __arr, sizes->old_size, new_arr, sizes->new_size);
+    c_free(__arr, c_arr);
+    return new_arr;
 }
 
 /*

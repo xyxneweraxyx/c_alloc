@@ -28,6 +28,11 @@ typedef struct c_alloc_arr {
     bool debug;
 } c_alloc_t;
 
+typedef struct c_realloc_size {
+    size_t old_size;
+    size_t new_size;
+} c_realloc_t;
+
 // Functions
 
 /*
@@ -54,10 +59,18 @@ Attempts to free (if possible) a given pointer.
 void c_free(void *__p, c_alloc_t *arr);
 
 /*
-When allocated using c_alloc, sserts if a pointer exists, or not.
-Returns CALLOC_SUCC if the pointer was found, CALLOC_FAIL otherwise.
+Reallocates an array "arr" to "size" and initializes extra space to be empty.
+Only works with allocations done using c_alloc.
+Returns CALLOC_FAIL if the reallocation failed.
 */
-int c_assert_pointer(const void *restrict __p, c_alloc_t *arr);
+void *c_realloc(c_alloc_t *c_arr, void *restrict __arr,
+    const c_realloc_t *restrict sizes, const int blk_size);
+
+/*
+When allocated using c_alloc, sserts if a pointer exists, or not.
+Returns the pointer's position if the pointer was found, CALLOC_FAIL otherwise.
+*/
+size_t c_assert_pointer(const void *restrict __p, c_alloc_t *arr);
 
 /*
 Prints the array of addresses.
