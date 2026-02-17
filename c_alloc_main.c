@@ -47,6 +47,28 @@ static void *alloc(size_t n, size_t count, c_alloc_t *arr)
 }
 
 /*
+Helper function to replace a pointer in a c_alloc_t address list.
+Avoids (null) addresses in the middle of the list.
+The argument "p_pos" must be set to the position of the pointer to be moved.
+*/
+static void replace_pointer(c_alloc_t *restrict arr, void *__p)
+{
+    size_t i = 0;
+    size_t free = 0;
+
+    c_print(arr, false);
+    for (; arr->addresses[free]; free++);
+    for (; i < arr->array_len && arr->addresses[i] != __p; i++);
+    printf("%zu %zu\n", free, i);
+    if (free >= i)
+        return;
+    arr->addresses[free] = __p;
+    arr->addresses[i] = NULL;
+    if (arr->debug)
+        printf("MOVE - Pointer %p from %zu to %zu.\n", __p, i, free);
+}
+
+/*
 Allocate a chunk of memory.
 On success, returns the address of the chunk. On failure, returns NULL.
 */
@@ -81,6 +103,8 @@ void c_free(void *__p, c_alloc_t *arr)
             printf("ERROR: Attempted to free already freed pointer %p\n", __p);
         return;
     }
+    if (arr->debug)
+        printf("FREE : Freed pointer %p.\n", arr->addresses[pos]);
     arr->addresses[pos] = NULL;
     free(__p);
 }
@@ -103,6 +127,7 @@ size_t c_assert_pointer(const void *restrict __p, c_alloc_t *arr)
 
 /*
 Reallocates an array "arr" to "size" and initializes extra space to be empty.
+Only works with allocations done using c_alloc.
 Returns the new array on success, or NULL on fail.
 */
 void *c_realloc(c_alloc_t *c_arr, void *restrict __arr,
@@ -111,7 +136,7 @@ void *c_realloc(c_alloc_t *c_arr, void *restrict __arr,
     size_t pos = c_assert_pointer(__arr, c_arr);
     void *new_arr = NULL;
 
-    if (pos == CALLOC_FAIL) {
+    if (pos == (size_t)CALLOC_FAIL) {
         if (c_arr->debug)
             printf("ERROR: Pointer not found during realloc : %p\n", __arr);
         return NULL;
@@ -119,13 +144,14 @@ void *c_realloc(c_alloc_t *c_arr, void *restrict __arr,
     new_arr = c_alloc(sizes->new_size, blk_size, c_arr);
     if (!new_arr)
         return NULL;
-    for (int w = 0; w < sizes->new_size * blk_size &&
+    for (size_t w = 0; w < sizes->new_size * blk_size &&
         w < sizes->old_size * blk_size; w++)
         ((char *)new_arr)[w] = ((char *)__arr)[w];
     if (c_arr->debug)
         printf("REALLOC : Array %p, size %zd to %p, size %zd.\n",
             __arr, sizes->old_size, new_arr, sizes->new_size);
     c_free(__arr, c_arr);
+    replace_pointer(c_arr, new_arr);
     return new_arr;
 }
 

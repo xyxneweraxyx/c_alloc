@@ -13,6 +13,7 @@
     #include <stdlib.h>
     #include <stdbool.h>
     #include <stdint.h>
+    #include <unistd.h>
 
     // Definitions
     #define CALLOC_SUCC 0
@@ -61,7 +62,7 @@ void c_free(void *__p, c_alloc_t *arr);
 /*
 Reallocates an array "arr" to "size" and initializes extra space to be empty.
 Only works with allocations done using c_alloc.
-Returns CALLOC_FAIL if the reallocation failed.
+Returns the new array on success, or NULL on fail.
 */
 void *c_realloc(c_alloc_t *c_arr, void *restrict __arr,
     const c_realloc_t *restrict sizes, const int blk_size);
